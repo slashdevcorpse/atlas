@@ -64,5 +64,9 @@ pub mod skills;
 pub mod telemetry;
 pub mod tool_stats;
 pub mod terminal;
+#[cfg(target_os = "macos")]
+pub mod updater;
+#[cfg(not(target_os = "macos"))]
+#[path = "updater_non_macos.rs"]
 pub mod updater;
 pub mod window;
