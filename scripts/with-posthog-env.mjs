@@ -40,7 +40,18 @@ if (!env.ATLAS_POSTHOG_KEY && env.POSTHOG_KEY) env.ATLAS_POSTHOG_KEY = env.POSTH
 if (!env.ATLAS_POSTHOG_HOST && env.POSTHOG_HOST) env.ATLAS_POSTHOG_HOST = env.POSTHOG_HOST;
 
 // Make locally-installed bins (e.g. `tauri`) resolvable when spawning directly.
-env.PATH = `${join(root, "node_modules", ".bin")}${delimiter}${env.PATH ?? ""}`;
+// Windows commonly exposes this variable as `Path`; creating a second `PATH`
+// entry drops the original value when Node builds the child environment.
+const pathKey =
+  Object.keys(env).find((key) => key.toLowerCase() === "path") ?? "PATH";
+env[pathKey] =
+  `${join(root, "node_modules", ".bin")}${delimiter}${env[pathKey] ?? ""}`;
+
+// Tauri links the static MSVC runtime. Native C++ dependencies must compile
+// against the same runtime or the Windows release link fails with LNK2038.
+if (process.platform === "win32" && !env.RUSTFLAGS?.includes("crt-static")) {
+  env.RUSTFLAGS = `${env.RUSTFLAGS ?? ""} -C target-feature=+crt-static`.trim();
+}
 
 const [cmd, ...args] = process.argv.slice(2);
 if (!cmd) {
